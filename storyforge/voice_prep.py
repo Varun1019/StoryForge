@@ -17,6 +17,7 @@ import shutil
 import signal
 import subprocess
 import sys
+import tempfile
 import time
 import urllib.error
 import urllib.parse
@@ -668,15 +669,18 @@ class GPTSoVITSClient:
         env = os.environ.copy()
         env.setdefault("PYTHONUNBUFFERED", "1")
         cmd = [str(venv_py), str(api_script), "-a", host, "-p", port]
+        popen_kwargs: Dict[str, Any] = {
+            "cwd": str(self.gpt_sovits_dir),
+            "env": env,
+            "stdout": subprocess.DEVNULL,
+            "stderr": subprocess.DEVNULL,
+        }
+        if os.name == "nt":
+            popen_kwargs["creationflags"] = getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0)
+        else:
+            popen_kwargs["start_new_session"] = True
         try:
-            subprocess.Popen(
-                cmd,
-                cwd=str(self.gpt_sovits_dir),
-                env=env,
-                stdout=subprocess.DEVNULL,
-                stderr=subprocess.DEVNULL,
-                start_new_session=True,
-            )
+            subprocess.Popen(cmd, **popen_kwargs)
             self._started_by_us = True
         except Exception:
             return False
@@ -837,9 +841,13 @@ def stop_local_tts_workers(timeout: float = 4.0) -> List[int]:
             break
         time.sleep(0.25)
 
+    force_sig = getattr(signal, "SIGKILL", signal.SIGTERM)
     for pid in pids:
         try:
-            os.kill(pid, signal.SIGKILL)
+            if os.name == "nt":
+                subprocess.run(["taskkill", "/F", "/PID", str(pid)], capture_output=True)
+            else:
+                os.kill(pid, force_sig)
         except OSError:
             pass
     return sorted(pids)
@@ -963,12 +971,13 @@ def prepare_voice(
 
 def synthesize_voice_test(
     voice_name: str,
-    out_dir: Path = Path("/tmp"),
+    out_dir: Optional[Path] = None,
     profiles_path: Path = PROFILES_PATH,
     text: str = VOICE_TEST_TEXT,
     client: Optional[GPTSoVITSClient] = None,
 ) -> Dict[str, Any]:
-    """Synthesize a realistic narration preview WAV to ``/tmp/sf_voice_test_<name>.wav``."""
+    """Synthesize a realistic narration preview WAV to ``<tempdir>/sf_voice_test_<name>.wav``."""
+    out_dir = Path(out_dir) if out_dir is not None else Path(tempfile.gettempdir())
     prof = resolve_voice_profile(voice_name, profiles_path=profiles_path)
     if not prof:
         raise ValueError(f"Voice profile '{voice_name}' not found in {profiles_path}")

@@ -1129,7 +1129,7 @@ def cmd_ingest(args):
             print("  [*] Dry run complete — skipped TTS & FFmpeg render.")
             return
 
-        # 5. Voiceover Synthesis + Mastering + Whisper Alignment (scratch inside /tmp/sf_work_<slug>/)
+        # 5. Voiceover Synthesis + Mastering + Whisper Alignment (scratch inside <tempdir>/sf_work_<slug>/)
         aligned_scenes, vo_path, ass_path = generate_full_narration(
             scenes=script_beats,
             output_dir=layout.final_dir if export_srt else layout.work_whisper_dir,
@@ -1851,7 +1851,7 @@ def cmd_voice_list(args):
 
 
 def cmd_voice_test(args):
-    """Synthesize realistic 10–15s narration test WAV(s) to /tmp/sf_voice_test_<name>.wav."""
+    """Synthesize realistic 10–15s narration test WAV(s) to <tempdir>/sf_voice_test_<name>.wav."""
     from storyforge.voice_prep import GPTSoVITSClient, load_voice_profiles, synthesize_voice_test
     from storyforge.vram_guard import unload_tts_and_guard_vram
 
@@ -2206,7 +2206,7 @@ def build_parser() -> argparse.ArgumentParser:
     ingest_cmd_parser.add_argument("--rust-cleaner", type=str, default=None, help="Path to external Rust watermark cleaner binary (disabled by default)")
     ingest_cmd_parser.add_argument("--parallax", choices=["off", "hero", "all"], default="hero", help="2.5D depth parallax mode (gracefully falls back to Eased Ken Burns)")
     ingest_cmd_parser.add_argument("--debug", action="store_true", help="Write *_debug.png watermark inspection sheets")
-    ingest_cmd_parser.add_argument("--keep-temp", action="store_true", help="Retain /tmp/sf_work_<slug>/ after render")
+    ingest_cmd_parser.add_argument("--keep-temp", action="store_true", help="Retain <tempdir>/sf_work_<slug>/ after render")
     ingest_cmd_parser.add_argument("--export-srt", action="store_true", help="Save .srt subtitle file into final/")
     ingest_cmd_parser.add_argument("--export-clips", action="store_true", help="Export 45-90s 16:9 FB/IG cliffhanger clips into final/clips/")
     ingest_cmd_parser.add_argument("--keep-intermediates", action="store_true", help="Debug: retain intermediate files/folders instead of strict post-render cleanup")
@@ -2221,7 +2221,7 @@ def build_parser() -> argparse.ArgumentParser:
     compile_parser.add_argument("--parts", nargs="+", required=True, help="Ordered part slugs/directories to stitch")
     compile_parser.add_argument("--channel", choices=["shorts_9_16", "longform_30m", "feelgood_15m", "main", "shorts"], default="main", help="Target channel preset (default: main)")
     compile_parser.add_argument("--keep-recaps", action="store_true", help="Keep opening is_recap=true beats on Parts 2..N")
-    compile_parser.add_argument("--keep-temp", action="store_true", help="Retain /tmp/sf_work_<movie_slug>/ after compile")
+    compile_parser.add_argument("--keep-temp", action="store_true", help="Retain <tempdir>/sf_work_<movie_slug>/ after compile")
     compile_parser.add_argument("--export-clips", action="store_true", help="Export 45-90s 16:9 FB/IG cliffhanger clips into final/clips/")
     compile_parser.add_argument("--stinger-duration", type=float, default=2.0, help="Chapter title card duration in seconds (default: 2.0)")
     compile_parser.add_argument("--workspace", "-w", type=str, default=None, help="Workspace directory")
@@ -2294,7 +2294,7 @@ def build_parser() -> argparse.ArgumentParser:
     vs_list_parser.set_defaults(func=cmd_voice_list)
 
     # 'voice-test' subcommand
-    vs_test_parser = subparsers.add_parser("voice-test", help="Synthesize realistic narration test WAV(s) to /tmp/sf_voice_test_<name>.wav")
+    vs_test_parser = subparsers.add_parser("voice-test", help="Synthesize realistic narration test WAV(s) to <tempdir>/sf_voice_test_<name>.wav")
     vs_test_parser.add_argument("--voice", "-v", type=str, default="all", help="Profile name or 'all' (default: all)")
     vs_test_parser.add_argument("--auto-free-voicestudio", action="store_true", help="Stop local TTS worker if free VRAM < 3.5 GB after test")
     _add_gpu_flags(vs_test_parser)

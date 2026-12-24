@@ -10,7 +10,7 @@
 [![CUDA](https://img.shields.io/badge/CUDA%20%2F%20NVENC-RTX%203050%206GB%20Tuned-76B900?logo=nvidia&logoColor=white)](https://developer.nvidia.com/nvenc)
 [![Triton](https://img.shields.io/badge/Triton-Fused%20NV12%20Kernels-EE4C2C)](https://github.com/triton-lang/triton)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![Platform](https://img.shields.io/badge/Platform-Linux-FCC624?logo=linux&logoColor=black)](https://www.kernel.org/)
+[![Platform](https://img.shields.io/badge/Platform-Linux%20%7C%20Windows-0078D6?logo=linux&logoColor=white)](https://www.kernel.org/)
 
 https://github.com/user-attachments/assets/60fe574c-814a-4484-872d-66fa2c1bbbe9
 
@@ -66,7 +66,7 @@ Measured on an **RTX 3050 Laptop GPU (6 GB VRAM)**, ~2-minute 1080p30 reel:
 | **SHA-256 Beat-Level TTS Cache** | `narration.py` | Hashes normalized text, voice key, engine, and speed (24-char SHA-256 key) so re-renders skip unchanged narration beats automatically. |
 | **Zero-Reencode Stream-Copy** | `compiler.py` | Uniform `15360` video timescale lets multi-part movie compiles and 45–90s cliffhanger clip exports run via `-c:v copy -c:a copy`. |
 | **Standalone GPU Compressor** | `cli.py` (`compress`) | Re-encodes any MP4 with `hevc_nvenc`/`h264_nvenc`, optional `--cq` override, and `--in-place` replacement gated on `ffprobe`. |
-| **`ffprobe`-Gated Output Cleaner** | `output_cleaner.py` | Whitelists only final deliverables and deletes `audio/`, `images/`, `temp/`, `story_script.json`, `subtitles.ass`, and `/tmp/sf_work_<slug>/` only after `ffprobe` verifies the MP4. |
+| **`ffprobe`-Gated Output Cleaner** | `output_cleaner.py` | Whitelists only final deliverables and deletes `audio/`, `images/`, `temp/`, `story_script.json`, `subtitles.ass`, and `<tempdir>/sf_work_<slug>/` only after `ffprobe` verifies the MP4. |
 | **Optional Integrations** | `voicestudio_client.py`, `flow_clean.py` | Works cleanly with local GPT-SoVITS / VoiceStudio TTS, Google Flow asset bundles, and optional external cleaners via env vars rather than hardcoded paths. |
 
 ---
@@ -75,46 +75,58 @@ Measured on an **RTX 3050 Laptop GPU (6 GB VRAM)**, ~2-minute 1080p30 reel:
 
 | Requirement | Notes |
 | :--- | :--- |
-| **OS** | Linux (required for Triton + `F_SETPIPE_SZ` pipe optimization) |
+| **OS** | **Linux** (Triton CUDA kernels + `F_SETPIPE_SZ` pipe optimization) or **Windows 10/11** (automatic vectorized PyTorch CUDA fallback + NVENC) |
 | **GPU** | NVIDIA GPU with NVENC support (tuned for 6 GB VRAM cards such as RTX 3050) |
 | **Python** | `3.10+` |
-| **FFmpeg / ffprobe** | Built with `hevc_nvenc` and `h264_nvenc` |
-| **PyTorch + CUDA + Triton** | Matching your installed NVIDIA driver |
+| **FFmpeg / ffprobe** | Built with `hevc_nvenc` and `h264_nvenc` (`winget install Gyan.FFmpeg` on Windows) |
+| **PyTorch + CUDA** | Matching your installed NVIDIA driver (Linux also installs Triton automatically) |
 | **Optional TTS backends** | Local VoiceStudio (`VOICESTUDIO_DIR`), GPT-SoVITS (`GPTSOVITS_DIR`), Kokoro (`pip install kokoro`), or `edge-tts` |
 
 Verify FFmpeg NVENC support before installing:
 
 ```bash
+# Linux
 ffmpeg -encoders | grep -E "hevc_nvenc|h264_nvenc"
+```
+
+```powershell
+# Windows (PowerShell)
+ffmpeg -encoders | Select-String -Pattern "hevc_nvenc|h264_nvenc"
 ```
 
 ---
 
 ## Quickstart
 
-### 1. Clone and create a virtual environment
+### Linux
 
 ```bash
 git clone https://github.com/<your-username>/StoryForge.git
 cd StoryForge
 python3 -m venv .venv
 source .venv/bin/activate
-```
-
-### 2. Install dependencies
-
-```bash
 pip install -r requirements.txt
 pip install -e .
-```
-
-### 3. Run diagnostics
-
-```bash
 storyforge doctor
 ```
 
-### 4. Run core workflows
+### Windows (PowerShell)
+
+```powershell
+winget install Gyan.FFmpeg
+git clone https://github.com/<your-username>/StoryForge.git
+cd StoryForge
+py -3 -m venv .venv
+.\.venv\Scripts\Activate.ps1
+pip install torch --index-url https://download.pytorch.org/whl/cu124
+pip install -r requirements.txt
+pip install -e .
+storyforge doctor
+```
+
+> **GPU Backend Note:** Linux uses fused **Triton CUDA** kernels automatically. Windows 10/11 automatically falls back to vectorized **PyTorch CUDA** kernels with identical BT.709 TV-range NV12 math and hardware `hevc_nvenc`/`h264_nvenc` encoding (zero CPU encoding fallback).
+
+### Run core workflows
 
 **Ingest & render a scene bundle (16:9 `main` or 9:16 `shorts`):**
 

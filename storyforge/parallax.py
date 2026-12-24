@@ -1,7 +1,7 @@
 """Lightweight 2.5D Depth-Parallax Rig (Upgrade #2).
 
 VRAM-safe for 6 GB GPUs:
-- Estimates single-channel depth maps cached in ``/tmp/sf_work_<slug>/depth/``.
+- Estimates single-channel depth maps cached in ``<tempdir>/sf_work_<slug>/depth/``.
 - Uses local ONNX/Torch Depth-Anything-V2-Small or MiDaS-small weights if present.
 - Frees GPU memory immediately after depth generation (before Whisper/TTS).
 - Gracefully falls back to Eased Ken Burns (returning ``None``) if weights are missing

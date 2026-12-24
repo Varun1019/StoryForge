@@ -11,7 +11,7 @@ Retained items inside ``output/<slug>/`` after a verified render:
 
 All other files/folders (``audio/``, ``images/``, ``raw_thumb/``, ``temp/``,
 ``temp_zip_extract/``, ``story_script.json``, ``subtitles.ass``, ``*_compact.mp4``,
-``*.tmp``, ``*.bak``, ``/tmp/sf_work_<slug>/``, etc.) are deleted ONLY after
+``*.tmp``, ``*.bak``, ``<tempdir>/sf_work_<slug>/``, etc.) are deleted ONLY after
 ``ffprobe`` confirms the final MP4 is valid.
 """
 
@@ -21,6 +21,8 @@ import json
 import os
 import shutil
 import subprocess
+import tempfile
+import time
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Set, Tuple
 
@@ -55,13 +57,24 @@ def _dir_size_bytes(path: Path) -> int:
     return total
 
 
-def _remove_entry(path: Path) -> None:
+def _remove_entry(path: Path, retries: int = 5, delay_s: float = 0.2) -> None:
+    """Remove a file or directory tree with brief retries for Windows file locks."""
     if not path.exists() and not path.is_symlink():
         return
-    if path.is_dir() and not path.is_symlink():
-        shutil.rmtree(path)
-    else:
-        path.unlink()
+    last_err: Optional[OSError] = None
+    for attempt in range(max(1, retries)):
+        try:
+            if path.is_dir() and not path.is_symlink():
+                shutil.rmtree(path)
+            else:
+                path.unlink()
+            return
+        except PermissionError as exc:
+            last_err = exc
+            if attempt + 1 < retries:
+                time.sleep(delay_s * (attempt + 1))
+    if last_err is not None:
+        raise last_err
 
 
 def verify_final_mp4(
@@ -258,7 +271,7 @@ def clean_project_output(
             for p in check_dir.iterdir()
         )
 
-    scratch_dir = Path(work_root or "/tmp").resolve() / f"{WORK_PREFIX}{eff_slug}"
+    scratch_dir = Path(work_root or tempfile.gettempdir()).resolve() / f"{WORK_PREFIX}{eff_slug}"
     before_bytes = _dir_size_bytes(root) + (_dir_size_bytes(scratch_dir) if scratch_dir.exists() else 0)
 
     promoted: List[str] = []
@@ -318,11 +331,14 @@ def clean_project_output(
             if not dry_run:
                 _remove_entry(entry)
 
-    # Also clean /tmp/sf_work_<slug>/ scratch dir
+    # Also clean OS temp sf_work_<slug>/ scratch dir
     if scratch_dir.exists():
         removed.append(str(scratch_dir))
         if not dry_run:
-            shutil.rmtree(scratch_dir, ignore_errors=True)
+            try:
+                _remove_entry(scratch_dir)
+            except OSError:
+                shutil.rmtree(scratch_dir, ignore_errors=True)
 
     if dry_run:
         # Estimate bytes removed without touching disk

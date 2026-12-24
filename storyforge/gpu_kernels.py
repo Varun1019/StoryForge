@@ -28,6 +28,8 @@ except Exception:
     tl = None  # type: ignore
     HAS_TRITON = False
 
+TRITON_AVAILABLE = HAS_TRITON
+
 
 if HAS_TRITON:
 

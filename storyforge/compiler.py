@@ -585,7 +585,18 @@ def compress_video(
             )
 
         after_bytes = tmp_out.stat().st_size
-        os.replace(tmp_out, dst)
+        import time as _time
+        last_perm_err: Optional[PermissionError] = None
+        for _attempt in range(5):
+            try:
+                os.replace(tmp_out, dst)
+                last_perm_err = None
+                break
+            except PermissionError as _exc:
+                last_perm_err = _exc
+                _time.sleep(0.2 * (_attempt + 1))
+        if last_perm_err is not None:
+            raise last_perm_err
     except Exception:
         if tmp_out.exists():
             try:

@@ -18,6 +18,7 @@ Architecture tuned for RTX 3050 6 GB (target 60–150+ fps @ 1080p30):
 from __future__ import annotations
 
 import math
+import os
 import queue
 import re
 import subprocess
@@ -32,8 +33,8 @@ from PIL import Image, ImageDraw, ImageFont
 
 from storyforge.camera import normalize_camera_preset
 from storyforge.effects import format_hud_text
-from storyforge.gpu_kernels import HAS_TRITON
-if HAS_TRITON:
+from storyforge.gpu_kernels import HAS_TRITON, TRITON_AVAILABLE
+if TRITON_AVAILABLE:
     import triton
     from storyforge.gpu_kernels import (
         composite_overlay_nv12_kernel,
@@ -72,6 +73,9 @@ _FONT_CANDIDATES = (
     "/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf",
     "/usr/share/fonts/truetype/noto/NotoSans-Bold.ttf",
     "/usr/share/fonts/truetype/ubuntu/Ubuntu-B.ttf",
+    "C:/Windows/Fonts/arialbd.ttf",
+    "C:/Windows/Fonts/segoeuib.ttf",
+    "C:/Windows/Fonts/calibrib.ttf",
 )
 
 _F_SETPIPE_SZ = 1031  # Linux fcntl constant
@@ -79,6 +83,8 @@ _F_SETPIPE_SZ = 1031  # Linux fcntl constant
 
 def _boost_pipe_size(pipe_obj, size_bytes: int = 1024 * 1024) -> None:
     """Attempt to raise Linux pipe buffer size to reduce write micro-stalls."""
+    if os.name == "nt":
+        return
     try:
         import fcntl
 
@@ -591,7 +597,11 @@ class GpuCompositor:
         # Preallocated theta matrix + contiguous src buffer for fast PyTorch fallback
         self._theta_buf = torch.zeros((self.batch_size, 2, 3), dtype=torch.float32, device=self.device)
         self._src_batch_buf: Any = None
-        self._use_triton = bool(HAS_TRITON and self.is_cuda)
+        self._use_triton = bool(TRITON_AVAILABLE and self.is_cuda)
+        self.gpu_backend = (
+            "Triton CUDA" if self._use_triton else ("PyTorch CUDA" if self.is_cuda else "CPU")
+        )
+        print(f"[*] Compositor backend: {self.gpu_backend}")
 
         self._sprite_cache: Dict[Tuple[Any, ...], GpuOverlaySprite] = {}
 

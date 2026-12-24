@@ -1,4 +1,6 @@
 # Core runtime dependencies verified against StoryForge imports
+# On Windows, install CUDA-enabled PyTorch first:
+#   pip install torch --index-url https://download.pytorch.org/whl/cu124
 numpy>=1.26
 Pillow>=10.0
 torch>=2.1

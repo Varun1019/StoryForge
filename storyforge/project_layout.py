@@ -14,7 +14,7 @@ Retained layout per project:
     │   └── clips/                 # Exported 16:9 FB/IG cliffhanger clips
     └── publish_pack.md            # Titles, SEO description, chapters, hashtags, clip cmds
 
-All intermediate scratch files live under ``/tmp/sf_work_<project_slug>/`` and are
+All intermediate scratch files live under ``<tempdir>/sf_work_<project_slug>/`` and are
 automatically deleted after a verified render completes unless ``--keep-temp`` is passed.
 """
 
@@ -22,6 +22,7 @@ from __future__ import annotations
 
 import re
 import shutil
+import tempfile
 from pathlib import Path
 from typing import Iterable, List, Optional, Union
 
@@ -34,13 +35,13 @@ WORK_PREFIX = "sf_work_"
 
 
 def sanitize_slug(slug: str) -> str:
-    """Normalize project slug for filesystem and ``/tmp/sf_work_<slug>/`` safety."""
+    """Normalize project slug for filesystem and ``<tempdir>/sf_work_<slug>/`` safety."""
     cleaned = re.sub(r"[^a-zA-Z0-9._-]+", "_", (slug or "project").strip()).strip("._-")
     return cleaned or "project"
 
 
 class ProjectLayout:
-    """Manages clean per-project output layout and isolated ``/tmp/sf_work_*`` scratch space."""
+    """Manages clean per-project output layout and isolated ``<tempdir>/sf_work_*`` scratch space."""
 
     def __init__(
         self,
@@ -57,7 +58,7 @@ class ProjectLayout:
             self.slug = sanitize_slug(slug)
             self.root = (self.workspace_dir / "output" / self.slug).resolve()
 
-        self.work_root = Path(work_root or "/tmp").resolve()
+        self.work_root = Path(work_root or tempfile.gettempdir()).resolve()
         self.work_dir = self.work_root / f"{WORK_PREFIX}{self.slug}"
 
     # --- Retained layout paths ---
@@ -109,7 +110,7 @@ class ProjectLayout:
     def publish_pack_md(self) -> Path:
         return self.root / "publish_pack.md"
 
-    # --- Scratch /tmp/sf_work_<slug>/ paths ---
+    # --- Scratch <tempdir>/sf_work_<slug>/ paths ---
     @property
     def work_frames_dir(self) -> Path:
         return self.work_dir / "frames"
@@ -157,7 +158,7 @@ class ProjectLayout:
         return self
 
     def cleanup_work_dir(self, keep_temp: bool = False) -> bool:
-        """Delete ``/tmp/sf_work_<slug>/`` unless ``keep_temp`` is True. Returns True if deleted."""
+        """Delete ``<tempdir>/sf_work_<slug>/`` unless ``keep_temp`` is True. Returns True if deleted."""
         if keep_temp:
             return False
         if self.work_dir.exists():

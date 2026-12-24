@@ -1778,7 +1778,7 @@ Return STRICTLY a JSON object with this exact schema:
         if not api_key:
             env_path = Path(".env")
             if env_path.is_file():
-                for line in env_path.read_text().splitlines():
+                for line in env_path.read_text(encoding="utf-8").splitlines():
                     if line.strip().startswith("GEMINI_API_KEY="):
                         api_key = line.strip().split("=", 1)[1].strip()
                         break

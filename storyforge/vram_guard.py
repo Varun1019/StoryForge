@@ -399,21 +399,36 @@ def list_gpu_processes() -> List[Dict[str, str]]:
     # Augment with llama-server / VoiceStudio check if nvidia-smi didn't list names clearly
     known_names = " ".join(p["name"].lower() for p in procs)
     for label, pattern, kill_cmd in (
-        ("llama-server", "llama-server", "pkill -f llama-server"),
-        ("VoiceStudio", "VoiceStudio", "pkill -f VoiceStudio"),
+        ("llama-server", "llama-server", "taskkill /F /IM llama-server.exe" if os.name == "nt" else "pkill -f llama-server"),
+        ("VoiceStudio", "VoiceStudio", "taskkill /F /FI \"WINDOWTITLE eq VoiceStudio*\"" if os.name == "nt" else "pkill -f VoiceStudio"),
     ):
         if label.lower() in known_names:
             continue
         try:
-            chk = subprocess.run(["pgrep", "-af", pattern], capture_output=True, text=True, timeout=3)
-            if chk.returncode == 0 and chk.stdout.strip():
-                first_pid = chk.stdout.strip().splitlines()[0].split()[0]
-                procs.append({
-                    "pid": first_pid,
-                    "name": label,
-                    "used_mb": "unknown",
-                    "kill_cmd": kill_cmd,
-                })
+            if os.name == "nt":
+                chk = subprocess.run(
+                    ["tasklist", "/FI", f"IMAGENAME eq {pattern}.exe", "/NH"],
+                    capture_output=True, text=True, timeout=3,
+                )
+                if chk.returncode == 0 and pattern.lower() in chk.stdout.lower():
+                    parts = chk.stdout.strip().splitlines()[0].split()
+                    first_pid = parts[1] if len(parts) > 1 else "unknown"
+                    procs.append({
+                        "pid": first_pid,
+                        "name": label,
+                        "used_mb": "unknown",
+                        "kill_cmd": kill_cmd,
+                    })
+            else:
+                chk = subprocess.run(["pgrep", "-af", pattern], capture_output=True, text=True, timeout=3)
+                if chk.returncode == 0 and chk.stdout.strip():
+                    first_pid = chk.stdout.strip().splitlines()[0].split()[0]
+                    procs.append({
+                        "pid": first_pid,
+                        "name": label,
+                        "used_mb": "unknown",
+                        "kill_cmd": kill_cmd,
+                    })
         except Exception:
             pass
     return procs

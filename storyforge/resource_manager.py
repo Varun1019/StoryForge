@@ -54,18 +54,41 @@ class ResourceManager:
         ram_total_mb = 0.0
         ram_pct = 0.0
         try:
-            with open("/proc/meminfo", "r") as f:
-                mem = {}
-                for line in f:
-                    parts = line.split(":")
-                    if len(parts) == 2:
-                        k = parts[0].strip()
-                        v = parts[1].strip().split()[0]
-                        mem[k] = float(v) / 1024.0  # MB
-                ram_total_mb = mem.get("MemTotal", 16000.0)
-                mem_avail = mem.get("MemAvailable", 8000.0)
-                ram_used_mb = ram_total_mb - mem_avail
-                ram_pct = round((ram_used_mb / ram_total_mb) * 100.0, 1)
+            if os.name == "nt":
+                import ctypes
+
+                class _MEMORYSTATUSEX(ctypes.Structure):
+                    _fields_ = [
+                        ("dwLength", ctypes.c_ulong),
+                        ("dwMemoryLoad", ctypes.c_ulong),
+                        ("ullTotalPhys", ctypes.c_ulonglong),
+                        ("ullAvailPhys", ctypes.c_ulonglong),
+                        ("ullTotalPageFile", ctypes.c_ulonglong),
+                        ("ullAvailPageFile", ctypes.c_ulonglong),
+                        ("ullTotalVirtual", ctypes.c_ulonglong),
+                        ("ullAvailVirtual", ctypes.c_ulonglong),
+                        ("ullAvailExtendedVirtual", ctypes.c_ulonglong),
+                    ]
+
+                stat = _MEMORYSTATUSEX()
+                stat.dwLength = ctypes.sizeof(_MEMORYSTATUSEX)
+                if ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(stat)):
+                    ram_total_mb = stat.ullTotalPhys / (1024.0 * 1024.0)
+                    ram_used_mb = (stat.ullTotalPhys - stat.ullAvailPhys) / (1024.0 * 1024.0)
+                    ram_pct = float(stat.dwMemoryLoad)
+            else:
+                with open("/proc/meminfo", "r", encoding="utf-8") as f:
+                    mem = {}
+                    for line in f:
+                        parts = line.split(":")
+                        if len(parts) == 2:
+                            k = parts[0].strip()
+                            v = parts[1].strip().split()[0]
+                            mem[k] = float(v) / 1024.0  # MB
+                    ram_total_mb = mem.get("MemTotal", 16000.0)
+                    mem_avail = mem.get("MemAvailable", 8000.0)
+                    ram_used_mb = ram_total_mb - mem_avail
+                    ram_pct = round((ram_used_mb / ram_total_mb) * 100.0, 1)
         except Exception:
             pass
 
@@ -97,9 +120,17 @@ class ResourceManager:
         # Count active FFmpeg processes
         ffmpeg_count = 0
         try:
-            res = subprocess.run(["pgrep", "-c", "ffmpeg"], capture_output=True, text=True, timeout=2)
-            if res.returncode == 0 and res.stdout.strip():
-                ffmpeg_count = int(res.stdout.strip())
+            if os.name == "nt":
+                res = subprocess.run(
+                    ["tasklist", "/FI", "IMAGENAME eq ffmpeg.exe", "/NH"],
+                    capture_output=True, text=True, timeout=2,
+                )
+                if res.returncode == 0:
+                    ffmpeg_count = sum(1 for ln in res.stdout.splitlines() if "ffmpeg.exe" in ln.lower())
+            else:
+                res = subprocess.run(["pgrep", "-c", "ffmpeg"], capture_output=True, text=True, timeout=2)
+                if res.returncode == 0 and res.stdout.strip():
+                    ffmpeg_count = int(res.stdout.strip())
         except Exception:
             pass
 

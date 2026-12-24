@@ -14,6 +14,7 @@ import os
 import signal
 import subprocess
 import sys
+import tempfile
 import time
 import urllib.error
 import urllib.request
@@ -30,7 +31,7 @@ def get_permanent_narrator_config() -> Dict[str, Any]:
     """Load locked permanent narrator configuration."""
     if PERMANENT_NARRATOR_CONFIG.exists():
         try:
-            with open(PERMANENT_NARRATOR_CONFIG, "r") as f:
+            with open(PERMANENT_NARRATOR_CONFIG, "r", encoding="utf-8") as f:
                 return json.load(f)
         except Exception:
             pass
@@ -50,7 +51,7 @@ def get_candidate_narrator_config() -> Dict[str, Any]:
     """Load candidate narrator configuration if present."""
     if CANDIDATE_NARRATOR_CONFIG.exists():
         try:
-            with open(CANDIDATE_NARRATOR_CONFIG, "r") as f:
+            with open(CANDIDATE_NARRATOR_CONFIG, "r", encoding="utf-8") as f:
                 return json.load(f)
         except Exception:
             pass
@@ -161,14 +162,17 @@ class VoiceStudioClient:
             "--host", "127.0.0.1",
             "--port", "3900",
         ]
+        popen_kwargs: Dict[str, Any] = {
+            "env": env,
+            "stdout": subprocess.DEVNULL,
+            "stderr": subprocess.DEVNULL,
+        }
+        if os.name == "nt":
+            popen_kwargs["creationflags"] = getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0)
+        else:
+            popen_kwargs["start_new_session"] = True
         try:
-            subprocess.Popen(
-                cmd,
-                env=env,
-                stdout=subprocess.DEVNULL,
-                stderr=subprocess.DEVNULL,
-                start_new_session=True,
-            )
+            subprocess.Popen(cmd, **popen_kwargs)
         except Exception:
             return False
 
@@ -235,10 +239,14 @@ class VoiceStudioClient:
                 return True
             time.sleep(0.3)
 
-        # Force SIGKILL on any remaining child processes
+        # Force kill on any remaining child processes
+        force_sig = getattr(signal, "SIGKILL", signal.SIGTERM)
         for p in pids:
             try:
-                os.kill(p, signal.SIGKILL)
+                if os.name == "nt":
+                    subprocess.run(["taskkill", "/F", "/PID", str(p)], capture_output=True)
+                else:
+                    os.kill(p, force_sig)
             except OSError:
                 pass
 
@@ -371,7 +379,7 @@ if __name__ == "__main__":
     profiles = client.list_profiles()
     print(f"Profiles ({len(profiles)}): {[p.get('name') + ' (' + p.get('id') + ')' for p in profiles]}")
 
-    test_out = Path("/tmp/voicestudio_test_run.wav")
+    test_out = Path(tempfile.gettempdir()) / "voicestudio_test_run.wav"
     duration = client.generate_speech(
         text="Voice Studio test generation complete.",
         output_path=test_out,

@@ -508,6 +508,12 @@ def _get_whisper_python() -> Optional[str]:
 def check_llama_server_running() -> bool:
     """Return True if a `llama-server` process is currently active (potential GPU VRAM contention)."""
     try:
+        if os.name == "nt":
+            res = subprocess.run(
+                ["tasklist", "/FI", "IMAGENAME eq llama-server.exe", "/NH"],
+                capture_output=True, text=True,
+            )
+            return res.returncode == 0 and "llama-server.exe" in res.stdout.lower()
         res = subprocess.run(["pgrep", "-x", "llama-server"], capture_output=True, text=True)
         return res.returncode == 0 and bool(res.stdout.strip())
     except Exception:
