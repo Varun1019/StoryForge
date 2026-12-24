@@ -1,0 +1,32 @@
+{
+  "abbreviations": {
+    "Dr.": "Doctor",
+    "Mr.": "Mister",
+    "Mrs.": "Missus",
+    "Ms.": "Miz",
+    "Prof.": "Professor",
+    "Sgt.": "Sergeant",
+    "Lt.": "Lieutenant",
+    "Capt.": "Captain",
+    "St.": "Saint",
+    "vs.": "versus",
+    "etc.": "et cetera",
+    "e.g.": "for example",
+    "i.e.": "that is"
+  },
+  "phonetic_overrides": {
+    "StoryForge": "Story Forge",
+    "WiFi": "Why-Fy",
+    "AI": "A.I.",
+    "CEO": "C.E.O.",
+    "GPS": "G.P.S.",
+    "USB": "U.S.B.",
+    "LED": "L.E.D.",
+    "SOS": "S.O.S.",
+    "ATM": "A.T.M.",
+    "DNA": "D.N.A.",
+    "kWh": "kilowatt hours",
+    "mph": "miles per hour"
+  },
+  "custom_overrides": {}
+}

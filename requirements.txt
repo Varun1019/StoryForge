@@ -1,0 +1,14 @@
+# Core runtime dependencies verified against StoryForge imports
+numpy>=1.26
+Pillow>=10.0
+torch>=2.1
+triton>=3.0; sys_platform == "linux"
+faster-whisper>=1.0
+opencv-python-headless>=4.8
+soundfile>=0.12
+onnxruntime>=1.16
+
+# Optional integrations (install only if you use them)
+# kokoro>=0.9          # Local Kokoro TTS fallback
+# google-genai>=1.0    # Optional Gemini LLM metadata/story helpers
+# pyperclip>=1.8       # Clipboard copy for caption generator

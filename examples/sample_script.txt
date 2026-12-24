@@ -1,0 +1,8 @@
+# Signal Zero
+
+At 02:14 UTC, orbital relay Station Nine picked up a repeating seven-second pulse from the dark side of Europa.
+Nobody on the night shift logged it because the transmitter had been dead for eleven years.
+Then the buffer decoded the final frame: it wasn't a beacon.
+It was a countdown, and it was synchronized to our own clock.
+When the display hit zero, every emergency lamp in the module snapped green at once.
+Somewhere beneath the ice, something just answered back.

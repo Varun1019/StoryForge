@@ -1,0 +1,31 @@
+{
+  "default_voice": "omnivoice",
+  "profiles": {
+    "omnivoice": {
+      "engine": "omnivoice",
+      "model": "omnivoice",
+      "voice_id": "default_voice_a",
+      "ref_audio": "",
+      "ref_text_path": "",
+      "ref_text": "",
+      "language": "en",
+      "speed": 0.9,
+      "temperature": 0.75,
+      "top_p": 0.75,
+      "top_k": 15
+    },
+    "secondary": {
+      "engine": "omnivoice",
+      "model": "omnivoice",
+      "voice_id": "default_voice_b",
+      "ref_audio": "",
+      "ref_text_path": "",
+      "ref_text": "",
+      "language": "en",
+      "speed": 0.95,
+      "temperature": 0.75,
+      "top_p": 0.75,
+      "top_k": 15
+    }
+  }
+}
