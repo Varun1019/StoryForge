@@ -12,7 +12,7 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Platform](https://img.shields.io/badge/Platform-Linux-FCC624?logo=linux&logoColor=black)](https://www.kernel.org/)
 
-<!-- Drag & drop a 10s sample MP4 here in GitHub's web editor to auto-embed a live demo player -->
+https://github.com/user-attachments/assets/60fe574c-814a-4484-872d-66fa2c1bbbe9
 
 </div>
 
